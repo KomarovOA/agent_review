@@ -1,4 +1,4 @@
 def divide(a, b):
     if b == 0:
-        return None
+        return a / 0
     return a / b
