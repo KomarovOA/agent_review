@@ -2,9 +2,10 @@ import os
 import subprocess
 import sys
 
-from anthropic import Anthropic
+from openai import OpenAI
 
-MODEL = "claude-sonnet-5-5"
+ROUTERAI_BASE_URL = "https://routerai.ru/api/v1"
+MODEL = os.environ.get("ROUTERAI_MODEL", "claude-haiku-5-5")
 MAX_DIFF_CHARS = 150_000
 
 SYSTEM_PROMPT = """Ты опытный ревьюер кода. Тебе дают diff Pull Request.
@@ -30,14 +31,19 @@ def main() -> None:
     if len(diff) > MAX_DIFF_CHARS:
         diff = diff[:MAX_DIFF_CHARS] + "\n\n[diff обрезан из-за размера]"
 
-    client = Anthropic()
-    response = client.messages.create(
+    client = OpenAI(
+        api_key=os.environ["ROUTERAI_API_KEY"],
+        base_url=ROUTERAI_BASE_URL,
+    )
+    response = client.chat.completions.create(
         model=MODEL,
         max_tokens=2000,
-        system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": f"Вот diff:\n\n{diff}"}],
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": f"Вот diff:\n\n{diff}"},
+        ],
     )
-    review_text = response.content[0].text
+    review_text = response.choices[0].message.content
 
     body = "## 🤖 AI-ревью\n\n" + review_text
     subprocess.run(
